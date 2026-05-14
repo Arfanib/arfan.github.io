@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMA Negeri 1 Excellence - Website Resmi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        primary: '#1e3a8a',
+                        secondary: '#f59e0b',
+                        accent: '#0f766e',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .hero-bg { background: linear-gradient(135deg, rgba(30, 58, 138, 0.95) 0%, rgba(15, 118, 110, 0.85) 100%); }
+        .glass-effect { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+        .counter-value { font-variant-numeric: tabular-nums; }
+        .scroll-reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s ease-out; }
+        .scroll-reveal.active { opacity: 1; transform: translateY(0); }
+        .nav-scrolled { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .blob { position: absolute; filter: blur(40px); opacity: 0.4; animation: blob-bounce 10s infinite; }
+        @keyframes blob-bounce { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(30px, -50px) scale(1.1); } 66% { transform: translate(-20px, 20px) scale(0.9); } }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .toast { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .modal-enter { animation: modalIn 0.2s ease-out; }
+        @keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .file-drop { border: 2px dashed #cbd5e1; transition: all 0.2s; }
+        .file-drop:hover, .file-drop.dragover { border-color: #1e3a8a; background: #eff6ff; }
+    </style>
+</head>
+<body class="font-sans text-gray-800 antialiased overflow-x-hidden">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-20 right-4 z-[70] space-y-2"></div>
+
+    <!-- Modal Container -->
+    <div id="modal-container" class="fixed inset-0 z-[60] hidden bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm"></div>
+
+    <!-- Main App -->
+    <div id="app"></div>
+
+    <script>
+        // ==================== IMAGE RESIZE & UPLOAD ====================
+        function resizeImage(file, maxWidth = 1200, quality = 0.8, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > maxWidth) {
+                        height = Math.round(height * (maxWidth / width));
+                        width = maxWidth;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    callback(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function readFileInput(input, callback) {
+            if (input && input.files && input.files[0]) {
+                resizeImage(input.files[0], 1200, 0.8, callback);
+            } else {
+                callback(null);
+            }
+        }
+
+        function previewImage(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            if (!input || !preview) return;
+            input.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    resizeImage(this.files[0], 400, 0.7, function(dataUrl) {
+                        preview.src = dataUrl;
+                        preview.classList.remove('hidden');
+                    });
+                }
+            });
+        }
+
+        // ==================== DATA STORE ====================
+        const Store = {
+            init() {
+                if (!localStorage.getItem('smexcellence_data')) {
+                    const defaultData = {
+                        settings: {
+                            schoolName: 'SMA Negeri 1 Excellence',
+                            tagline: 'Sekolah Unggulan Berprestasi',
+                            address: 'Jl. Pendidikan No. 123, Kecamatan Maju, Kota Jakarta, 12345',
+                            phone: '(021) 1234-5678',
+                            email: 'info@smaexcellence.sch.id',
+                            hours: 'Senin - Jumat: 07.00 - 16.00',
+                            videoUrl: '',
+                            ppdbOpen: true,
+                            adminUser: 'admin',
+                            adminPass: 'admin123',
+                            logo: '',
+                            heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'
+                        },
+                        stats: { years: 28, students: 2400, teachers: 156, graduation: 98 },
+                        programs: [
+                            { id: 1, title: 'MIPA (Matematika & IPA)', desc: 'Program intensif untuk siswa berbakat dalam matematika, fisika, biologi, dan kimia.', icon: 'fa-atom', color: 'blue', image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=600', featured: true },
+                            { id: 2, title: 'IPS (Ilmu Pengetahuan Sosial)', desc: 'Fokus pada ekonomi, sosiologi, geografi, dan sejarah.', icon: 'fa-globe-asia', color: 'amber', image: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600', featured: false },
+                            { id: 3, title: 'Bahasa & Budaya', desc: 'Penguasaan bahasa asing dengan program pertukaran pelajar.', icon: 'fa-language', color: 'teal', image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600', featured: false },
+                            { id: 4, title: 'Teknologi & Informatika', desc: 'Pemrograman, AI, robotika, dan pengembangan aplikasi.', icon: 'fa-laptop-code', color: 'purple', image: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=600', featured: false },
+                            { id: 5, title: 'Seni & Desain', desc: 'Seni rupa, musik, teater, dan desain grafis.', icon: 'fa-palette', color: 'pink', image: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600', featured: false },
+                            { id: 6, title: 'Olahraga Prestasi', desc: 'Basket, futsal, badminton, dan renang dengan pelatih profesional.', icon: 'fa-running', color: 'green', image: 'https://images.unsplash.com/photo-1461896836934- voices-of-children?w=600', featured: false }
+                        ],
+                        facilities: [
+                            { id: 1, name: 'WiFi Campus', desc: 'Akses internet cepat di seluruh area', icon: 'fa-wifi' },
+                            { id: 2, name: 'Lab. Modern', desc: '8 laboratorium berstandar internasional', icon: 'fa-flask' },
+                            { id: 3, name: 'Perpustakaan', desc: '30,000+ koleksi buku digital & fisik', icon: 'fa-book-reader' },
+                            { id: 4, name: 'Antar Jemput', desc: 'Layanan bus sekolah dengan trayek luas', icon: 'fa-bus' },
+                            { id: 5, name: 'Klinik Sekolah', desc: 'Unit kesehatan dengan tenaga medis', icon: 'fa-hospital' },
+                            { id: 6, name: 'Kantin Sehat', desc: 'Makanan bergizi dengan menu diversifikasi', icon: 'fa-utensils' }
+                        ],
+                        achievements: [
+                            { id: 1, title: 'Olimpiade Sains Nasional', desc: 'Juara 1 Fisika Tingkat Nasional 2024. Medali emas dalam kompetisi sains bergengsi.', icon: 'fa-medal', year: '2024', category: 'Akademik' },
+                            { id: 2, title: 'Robotic Competition', desc: 'Best Innovation Award di ASEAN Robotics Championship dengan smart farming.', icon: 'fa-robot', year: '2024', category: 'Teknologi' },
+                            { id: 3, title: 'Festival Band Nasional', desc: 'Grand Champion dengan komposisi orkestra klasik modern.', icon: 'fa-music', year: '2023', category: 'Seni' }
+                        ],
+                        testimonials: [
+                            { id: 1, name: 'Ahmad Rizky', role: 'Alumni 2023 - Mahasiswa ITB', text: 'SMA Excellence memberikan fondasi kuat untuk kuliah di ITB. Lab lengkap dan guru supportive.', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100', rating: 5 },
+                            { id: 2, name: 'Sarah Amalia', role: 'Alumni 2022 - Tokyo University', text: 'Program pertukaran pelajar ke Jepang mengubah hidup saya. Sekarang berkuliah di Tokyo University.', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100', rating: 5 },
+                            { id: 3, name: 'Dewi Kusuma', role: 'Orang Tua Siswa', text: 'Sebagai orang tua, saya merasa aman. Perkembangan karakter dan akademik anak sangat signifikan.', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100', rating: 5 },
+                            { id: 4, name: 'Bima Sakti', role: 'Atlet Badminton Nasional', text: 'Fasilitas olahraga lengkap membantu saya berprestasi dengan pelatih profesional.', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100', rating: 5 }
+                        ],
+                        news: [
+                            { id: 1, title: 'Pembukaan Science Fair Tahunan 2024', excerpt: 'Pameran projek sains terbesar dengan partisipasi 200+ siswa.', content: 'Science Fair tahunan SMA Negeri 1 Excellence kembali digelar dengan antusiasme tinggi...', image: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=600', category: 'Kegiatan', date: '2024-05-15', author: 'Admin' },
+                            { id: 2, title: 'Tim Debat Bahasa Inggris Juara Nasional', excerpt: 'Tim debat berhasil meraih juara 1 dalam kompetisi debat tingkat nasional.', content: 'Dalam kompetisi yang berlangsung sengit di Jakarta...', image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=600', category: 'Prestasi', date: '2024-05-12', author: 'Admin' },
+                            { id: 3, title: 'Pendaftaran PPDB 2024/2025 Resmi Dibuka', excerpt: 'Pendaftaran peserta didik baru tahun ajaran 2024/2025 kini dibuka.', content: 'PPDB dibuka mulai hari ini dengan sistem online terintegrasi...', image: 'https://images.unsplash.com/photo-1544531585-9847b68c8c86?w=600', category: 'Pengumuman', date: '2024-05-10', author: 'Admin' }
+                        ],
+                        gallery: [
+                            { id: 1, title: 'Kegiatan Belajar', image: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=600' },
+                            { id: 2, title: 'Laboratorium', image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600' },
+                            { id: 3, title: 'Perpustakaan', image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=600' },
+                            { id: 4, title: 'Olahraga', image: 'https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=600' },
+                            { id: 5, title: 'Kelas Modern', image: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=600' },
+                            { id: 6, title: 'Upacara', image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600' }
+                        ],
+                        ppdb: [],
+                        messages: [],
+                        subscribers: []
+                    };
+                    localStorage.setItem('smexcellence_data', JSON.stringify(defaultData));
+                }
+            },
+            get() { return JSON.parse(localStorage.getItem('smexcellence_data') || '{}'); },
+            set(data) { localStorage.setItem('smexcellence_data', JSON.stringify(data)); },
+            getSettings() { return this.get().settings; },
+            getPrograms() { return this.get().programs; },
+            getFacilities() { return this.get().facilities; },
+            getAchievements() { return this.get().achievements; },
+            getTestimonials() { return this.get().testimonials; },
+            getNews() { return this.get().news; },
+            getGallery() { return this.get().gallery; },
+            getPpdb() { return this.get().ppdb; },
+            getMessages() { return this.get().messages; }
+        };
+
+        function generateId() { return Date.now() + Math.random().toString(36).substr(2, 9); }
+        
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-green-500', error: 'bg-red-500', info: 'bg-blue-500', warning: 'bg-yellow-500' };
+            const icons = { success: 'fa-check-circle', error: 'fa-times-circle', info: 'fa-info-circle', warning: 'fa-exclamation-circle' };
+            toast.className = `toast ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 min-w-[300px]`;
+            toast.innerHTML = `<i class="fas ${icons[type]}"></i><span class="font-medium">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(100%)'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function openModal(html) {
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `<div class="modal-enter bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">${html}</div>`;
+            container.classList.remove('hidden');
+            container.onclick = (e) => { if (e.target === container) closeModal(); };
+        }
+
+        function closeModal() {
+            const container = document.getElementById('modal-container');
+            container.classList.add('hidden');
+            container.innerHTML = '';
+        }
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        // ==================== AUTH ====================
+        const Auth = {
+            isLoggedIn() { return sessionStorage.getItem('smexcellence_admin') === 'true'; },
+            login(user, pass) {
+                const settings = Store.getSettings();
+                if (user === settings.adminUser && pass === settings.adminPass) {
+                    sessionStorage.setItem('smexcellence_admin', 'true');
+                    return true;
+                }
+                return false;
+            },
+            logout() { sessionStorage.removeItem('smexcellence_admin'); }
+        };
+
+        // ==================== ROUTER ====================
+        const Router = {
+            current: '',
+            init() {
+                window.addEventListener('hashchange', () => this.render());
+                this.render();
+            },
+            render() {
+                const hash = window.location.hash || '#/';
+                this.current = hash;
+                const app = document.getElementById('app');
+                
+                if (hash.startsWith('#/admin')) {
+                    if (!Auth.isLoggedIn() && hash !== '#/admin') {
+                        window.location.hash = '#/admin';
+                        return;
+                    }
+                    app.innerHTML = this.getAdminLayout();
+                    this.initAdminPage();
+                } else {
+                    app.innerHTML = this.getPublicLayout();
+                    this.initPublicPage();
+                }
+                window.scrollTo(0, 0);
+            },
+            getPublicLayout() {
+                const settings = Store.getSettings();
+                return `
+                    <nav id="navbar" class="fixed w-full z-50 transition-all duration-300 bg-transparent text-white">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="flex justify-between items-center h-20">
+                                <a href="#/" class="flex items-center space-x-3">
+                                    <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary font-bold text-xl shadow-lg overflow-hidden">
+                                        ${settings.logo ? `<img src="${settings.logo}" class="w-full h-full object-cover">` : '<i class="fas fa-graduation-cap"></i>'}
+                                    </div>
+                                    <div>
+                                        <h1 class="font-serif font-bold text-xl leading-tight">${settings.schoolName}<br><span class="text-sm font-sans font-normal opacity-90">${settings.tagline}</span></h1>
+                                    </div>
+                                </a>
+                                <div class="hidden md:flex items-center space-x-8">
+                                    <a href="#/" class="hover:text-secondary transition-colors font-medium ${this.current === '#/' ? 'text-secondary' : ''}">Beranda</a>
+                                    <a href="#/profil" class="hover:text-secondary transition-colors font-medium ${this.current === '#/profil' ? 'text-secondary' : ''}">Profil</a>
+                                    <a href="#/program" class="hover:text-secondary transition-colors font-medium ${this.current === '#/program' ? 'text-secondary' : ''}">Program</a>
+                                    <a href="#/fasilitas" class="hover:text-secondary transition-colors font-medium ${this.current === '#/fasilitas' ? 'text-secondary' : ''}">Fasilitas</a>
+                                    <a href="#/prestasi" class="hover:text-secondary transition-colors font-medium ${this.current === '#/prestasi' ? 'text-secondary' : ''}">Prestasi</a>
+                                    <a href="#/berita" class="hover:text-secondary transition-colors font-medium ${this.current === '#/berita' ? 'text-secondary' : ''}">Berita</a>
+                                    <a href="#/galeri" class="hover:text-secondary transition-colors font-medium ${this.current === '#/galeri' ? 'text-secondary' : ''}">Galeri</a>
+                                    <a href="#/kontak" class="hover:text-secondary transition-colors font-medium ${this.current === '#/kontak' ? 'text-secondary' : ''}">Kontak</a>
+                                    ${settings.ppdbOpen ? `<a href="#/ppdb" class="bg-secondary text-primary px-6 py-2 rounded-full font-semibold hover:bg-yellow-400 transition-all transform hover:scale-105 shadow-lg">PPDB Online</a>` : ''}
+                                </div>
+                                <button id="mobile-menu-btn" class="md:hidden text-2xl focus:outline-none"><i class="fas fa-bars"></i></button>
+                            </div>
+                        </div>
+                        <div id="mobile-menu" class="hidden md:hidden bg-white text-gray-800 absolute w-full shadow-xl">
+                            <div class="px-4 pt-2 pb-6 space-y-2">
+                                <a href="#/" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Beranda</a>
+                                <a href="#/profil" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Profil</a>
+                                <a href="#/program" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Program</a>
+                                <a href="#/fasilitas" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Fasilitas</a>
+                                <a href="#/prestasi" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Prestasi</a>
+                                <a href="#/berita" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Berita</a>
+                                <a href="#/galeri" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Galeri</a>
+                                <a href="#/kontak" class="block px-3 py-3 rounded-md hover:bg-gray-100 font-medium">Kontak</a>
+                                ${settings.ppdbOpen ? `<a href="#/ppdb" class="block px-3 py-3 mt-4 bg-secondary text-primary rounded-md font-bold text-center">PPDB Online</a>` : ''}
+                            </div>
+                        </div>
+                    </nav>
+                    <main id="public-content"></main>
+                    <button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" class="fixed bottom-8 right-8 w-14 h-14 bg-secondary text-primary rounded-full shadow-xl flex items-center justify-center text-xl translate-y-20 opacity-0 transition-all duration-300 hover:scale-110 z-50">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                `;
+            },
+            getAdminLayout() {
+                return `
+                    <div class="min-h-screen bg-gray-100 flex">
+                        <aside id="admin-sidebar" class="admin-sidebar fixed md:static inset-y-0 left-0 z-50 w-64 bg-primary text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300">
+                            <div class="p-6 border-b border-white/10">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-secondary rounded-full flex items-center justify-center text-primary"><i class="fas fa-user-shield"></i></div>
+                                    <div><div class="font-bold">Administrator</div><div class="text-xs text-blue-200">Panel Admin</div></div>
+                                </div>
+                            </div>
+                            <nav class="p-4 space-y-1">
+                                <a href="#/admin/dashboard" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/dashboard' ? 'bg-white/20' : ''}"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
+                                <a href="#/admin/berita" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/berita' ? 'bg-white/20' : ''}"><i class="fas fa-newspaper w-5"></i> Kelola Berita</a>
+                                <a href="#/admin/prestasi" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/prestasi' ? 'bg-white/20' : ''}"><i class="fas fa-trophy w-5"></i> Kelola Prestasi</a>
+                                <a href="#/admin/program" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/program' ? 'bg-white/20' : ''}"><i class="fas fa-graduation-cap w-5"></i> Kelola Program</a>
+                                <a href="#/admin/fasilitas" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/fasilitas' ? 'bg-white/20' : ''}"><i class="fas fa-building w-5"></i> Kelola Fasilitas</a>
+                                <a href="#/admin/testimoni" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/testimoni' ? 'bg-white/20' : ''}"><i class="fas fa-comments w-5"></i> Testimoni</a>
+                                <a href="#/admin/galeri" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/galeri' ? 'bg-white/20' : ''}"><i class="fas fa-images w-5"></i> Galeri</a>
+                                <a href="#/admin/ppdb" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/ppdb' ? 'bg-white/20' : ''}"><i class="fas fa-user-plus w-5"></i> Data PPDB</a>
+                                <a href="#/admin/pesan" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/pesan' ? 'bg-white/20' : ''}"><i class="fas fa-envelope w-5"></i> Pesan Kontak</a>
+                                <a href="#/admin/pengaturan" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors ${this.current === '#/admin/pengaturan' ? 'bg-white/20' : ''}"><i class="fas fa-cog w-5"></i> Pengaturan</a>
+                                <div class="pt-4 mt-4 border-t border-white/10">
+                                    <a href="#/" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/10 transition-colors text-blue-200"><i class="fas fa-external-link-alt w-5"></i> Lihat Website</a>
+                                    <button onclick="Auth.logout(); window.location.hash='#/';" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-red-500/20 transition-colors text-red-300 mt-2"><i class="fas fa-sign-out-alt w-5"></i> Logout</button>
+                                </div>
+                            </nav>
+                        </aside>
+                        <div class="flex-1 min-w-0">
+                            <header class="bg-white shadow-sm border-b border-gray-200 p-4 flex items-center justify-between sticky top-0 z-40">
+                                <button onclick="document.getElementById('admin-sidebar').classList.toggle('-translate-x-full')" class="md:hidden text-gray-600 text-xl"><i class="fas fa-bars"></i></button>
+                                <h2 class="text-xl font-bold text-gray-800" id="admin-page-title">Dashboard</h2>
+                                <div class="text-sm text-gray-500">${new Date().toLocaleDateString('id-ID')}</div>
+                            </header>
+                            <main id="admin-content" class="p-6"></main>
+                        </div>
+                    </div>
+                `;
+            },
+            initPublicPage() {
+                const hash = window.location.hash || '#/';
+                const content = document.getElementById('public-content');
+                
+                const btn = document.getElementById('mobile-menu-btn');
+                const menu = document.getElementById('mobile-menu');
+                if (btn) {
+                    btn.onclick = () => {
+                        menu.classList.toggle('hidden');
+                        const icon = btn.querySelector('i');
+                        icon.classList.toggle('fa-bars');
+                        icon.classList.toggle('fa-times');
+                    };
+                }
+
+                const navbar = document.getElementById('navbar');
+                const backToTop = document.getElementById('back-to-top');
+                window.onscroll = () => {
+                    if (window.scrollY > 100) {
+                        navbar.classList.add('nav-scrolled');
+                        navbar.classList.remove('bg-transparent', 'text-white');
+                        navbar.classList.add('text-gray-800');
+                    } else {
+                        navbar.classList.remove('nav-scrolled', 'text-gray-800');
+                        navbar.classList.add('bg-transparent', 'text-white');
+                    }
+                    if (backToTop) {
+                        if (window.scrollY > 500) backToTop.classList.remove('translate-y-20', 'opacity-0');
+                        else backToTop.classList.add('translate-y-20', 'opacity-0');
+                    }
+                };
+
+                if (hash === '#/' || hash === '') content.innerHTML = this.renderHome();
+                else if (hash === '#/profil') content.innerHTML = this.renderProfil();
+                else if (hash === '#/program') content.innerHTML = this.renderProgram();
+                else if (hash === '#/fasilitas') content.innerHTML = this.renderFasilitas();
+                else if (hash === '#/prestasi') content.innerHTML = this.renderPrestasi();
+                else if (hash === '#/berita') content.innerHTML = this.renderBerita();
+                else if (hash.startsWith('#/berita-detail')) content.innerHTML = this.renderBeritaDetail();
+                else if (hash === '#/galeri') content.innerHTML = this.renderGaleri();
+                else if (hash === '#/kontak') content.innerHTML = this.renderKontak();
+                else if (hash === '#/ppdb') content.innerHTML = this.renderPpdb();
+                else content.innerHTML = this.renderHome();
+
+                setTimeout(() => {
+                    const reveals = document.querySelectorAll('.scroll-reveal');
+                    const observer = new IntersectionObserver((entries) => {
+                        entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+                    }, { threshold: 0.1 });
+                    reveals.forEach(el => observer.observe(el));
+                }, 100);
+            },
+            initAdminPage() {
+                const hash = window.location.hash;
+                const content = document.getElementById('admin-content');
+                const title = document.getElementById('admin-page-title');
+                
+                if (hash === '#/admin' || hash === '#/admin/') {
+                    if (Auth.isLoggedIn()) { window.location.hash = '#/admin/dashboard'; return; }
+                    content.innerHTML = this.renderAdminLogin();
+                } else if (hash === '#/admin/dashboard') {
+                    title.textContent = 'Dashboard';
+                    content.innerHTML = this.renderAdminDashboard();
+                } else if (hash === '#/admin/berita') {
+                    title.textContent = 'Kelola Berita';
+                    content.innerHTML = this.renderAdminBerita();
+                } else if (hash === '#/admin/prestasi') {
+                    title.textContent = 'Kelola Prestasi';
+                    content.innerHTML = this.renderAdminPrestasi();
+                } else if (hash === '#/admin/program') {
+                    title.textContent = 'Kelola Program';
+                    content.innerHTML = this.renderAdminProgram();
+                } else if (hash === '#/admin/fasilitas') {
+                    title.textContent = 'Kelola Fasilitas';
+                    content.innerHTML = this.renderAdminFasilitas();
+                } else if (hash === '#/admin/testimoni') {
+                    title.textContent = 'Kelola Testimoni';
+                    content.innerHTML = this.renderAdminTestimoni();
+                } else if (hash === '#/admin/galeri') {
+                    title.textContent = 'Kelola Galeri';
+                    content.innerHTML = this.renderAdminGaleri();
+                } else if (hash === '#/admin/ppdb') {
+                    title.textContent = 'Data PPDB';
+                    content.innerHTML = this.renderAdminPpdb();
+                } else if (hash === '#/admin/pesan') {
+                    title.textContent = 'Pesan Kontak';
+                    content.innerHTML = this.renderAdminPesan();
+                } else if (hash === '#/admin/pengaturan') {
+                    title.textContent = 'Pengaturan Website';
+                    content.innerHTML = this.renderAdminPengaturan();
+                }
+            },
+
+            // ==================== PUBLIC PAGES ====================
+            renderHome() {
+                const settings = Store.getSettings();
+                const stats = Store.get().stats;
+                const programs = Store.getPrograms();
+                const facilities = Store.getFacilities();
+                const achievements = Store.getAchievements();
+                const testimonials = Store.getTestimonials();
+                const news = Store.getNews();
+                
+                return `
+                    <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
+                        <div class="absolute inset-0 z-0">
+                            <img src="${settings.heroImage}" alt="School Campus" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 hero-bg"></div>
+                        </div>
+                        <div class="blob bg-blue-400 w-96 h-96 rounded-full top-0 left-0 -translate-x-1/2 -translate-y-1/2"></div>
+                        <div class="blob bg-teal-400 w-80 h-80 rounded-full bottom-0 right-0 translate-x-1/3 translate-y-1/3"></div>
+                        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">
+                            <div class="animate-float mb-6 inline-block">
+                                <span class="glass-effect px-6 py-2 rounded-full text-sm font-semibold tracking-wide uppercase">
+                                    <i class="fas fa-star text-secondary mr-2"></i>Sekolah Adiwiyata Nasional
+                                </span>
+                            </div>
+                            <h1 class="font-serif text-5xl md:text-7xl font-bold mb-6 leading-tight">
+                                Membangun Generasi<br><span class="text-secondary">Emas Indonesia</span>
+                            </h1>
+                            <p class="text-xl md:text-2xl mb-10 max-w-3xl mx-auto text-gray-200 leading-relaxed">
+                                Pendidikan berkualitas dengan kurikulum merdeka, fasilitas modern, dan pengajar profesional untuk mencetak pemimpin masa depan.
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                                <a href="#/profil" class="bg-secondary text-primary px-8 py-4 rounded-full font-bold text-lg hover:bg-yellow-400 transition-all transform hover:scale-105 shadow-xl flex items-center justify-center gap-2">
+                                    Jelajahi Sekolah <i class="fas fa-arrow-right"></i>
+                                </a>
+                                ${settings.videoUrl ? `<button onclick="playVideo()" class="glass-effect text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-white hover:text-primary transition-all flex items-center justify-center gap-2"><i class="fas fa-play-circle text-xl"></i> Video Profil</button>` : ''}
+                            </div>
+                            <div class="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto">
+                                <div class="glass-effect rounded-2xl p-6">
+                                    <div class="text-4xl font-bold text-secondary counter-value" data-target="${stats.years}">0</div>
+                                    <div class="text-sm mt-2 opacity-90">Tahun Berdiri</div>
+                                </div>
+                                <div class="glass-effect rounded-2xl p-6">
+                                    <div class="text-4xl font-bold text-secondary counter-value" data-target="${stats.students}">0</div>
+                                    <div class="text-sm mt-2 opacity-90">Siswa Aktif</div>
+                                </div>
+                                <div class="glass-effect rounded-2xl p-6">
+                                    <div class="text-4xl font-bold text-secondary counter-value" data-target="${stats.teachers}">0</div>
+                                    <div class="text-sm mt-2 opacity-90">Guru & Staff</div>
+                                </div>
+                                <div class="glass-effect rounded-2xl p-6">
+                                    <div class="text-4xl font-bold text-secondary counter-value" data-target="${stats.graduation}">0</div>
+                                    <div class="text-sm mt-2 opacity-90">% Kelulusan</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+                            <a href="#profil-section" onclick="event.preventDefault();document.getElementById('profil-section').scrollIntoView({behavior:'smooth'})" class="text-white text-3xl opacity-70 hover:opacity-100 transition-opacity"><i class="fas fa-chevron-down"></i></a>
+                        </div>
+                    </section>
+
+                    <section id="profil-section" class="py-24 bg-white relative overflow-hidden">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                                <div class="scroll-reveal relative">
+                                    <div class="absolute -top-4 -left-4 w-24 h-24 bg-secondary/20 rounded-full"></div>
+                                    <div class="absolute -bottom-4 -right-4 w-32 h-32 bg-primary/10 rounded-full"></div>
+                                    <img src="https://images.unsplash.com/photo-1427504746383-796b2a0863f0?w=800" alt="School Activity" class="rounded-3xl shadow-2xl relative z-10 w-full object-cover h-[500px]">
+                                    <div class="absolute -bottom-8 -right-8 bg-white p-6 rounded-2xl shadow-xl z-20 max-w-xs hidden md:block">
+                                        <div class="flex items-center gap-4 mb-3">
+                                            <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary"><i class="fas fa-trophy text-xl"></i></div>
+                                            <div><div class="font-bold text-2xl text-primary">150+</div><div class="text-sm text-gray-600">Prestasi Nasional</div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="scroll-reveal">
+                                    <div class="inline-block bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold mb-4">Tentang Kami</div>
+                                    <h2 class="font-serif text-4xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight">
+                                        Mencetak Generasi<br><span class="text-primary">Unggul & Berkarakter</span>
+                                    </h2>
+                                    <p class="text-gray-600 text-lg leading-relaxed mb-8">
+                                        ${settings.schoolName} berkomitmen menyelenggarakan pendidikan berkualitas dengan pendekatan holistik. Kami mengintegrasikan pembelajaran akademik, pengembangan karakter, dan keterampilan hidup untuk mempersiapkan siswa menghadapi tantangan global.
+                                    </p>
+                                    <div class="space-y-6">
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-secondary/20 rounded-xl flex items-center justify-center text-secondary shrink-0 mt-1"><i class="fas fa-book-open text-xl"></i></div>
+                                            <div><h3 class="font-bold text-xl mb-2">Kurikulum Merdeka Belajar</h3><p class="text-gray-600">Pembelajaran berbasis projek dengan fleksibilitas untuk mengembangkan potensi individual siswa.</p></div>
+                                        </div>
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-accent/20 rounded-xl flex items-center justify-center text-accent shrink-0 mt-1"><i class="fas fa-users text-xl"></i></div>
+                                            <div><h3 class="font-bold text-xl mb-2">Guru Profesional & Bersertifikat</h3><p class="text-gray-600">Tenaga pengajar dengan kualifikasi tinggi dan berpengalaman dalam pendidikan modern.</p></div>
+                                        </div>
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center text-primary shrink-0 mt-1"><i class="fas fa-microscope text-xl"></i></div>
+                                            <div><h3 class="font-bold text-xl mb-2">Fasilitas Laboratorium Modern</h3><p class="text-gray-600">Laboratorium sains, komputer, dan bahasa dengan peralatan standar internasional.</p></div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-10 flex gap-4">
+                                        <a href="#/program" class="bg-primary text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-900 transition-colors shadow-lg">Lihat Program</a>
+                                        <a href="#/kontak" class="border-2 border-primary text-primary px-8 py-3 rounded-full font-semibold hover:bg-primary hover:text-white transition-all">Hubungi Kami</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-24 bg-gray-50">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="text-center mb-16 scroll-reveal">
+                                <span class="text-secondary font-semibold text-lg">Program Unggulan</span>
+                                <h2 class="font-serif text-4xl md:text-5xl font-bold text-gray-900 mt-2 mb-4">Jalur Pendidikan <span class="text-primary">Berkualitas</span></h2>
+                                <p class="text-gray-600 max-w-2xl mx-auto text-lg">Berbagai program akademik dan non-akademik untuk mengembangkan potensi siswa secara optimal.</p>
+                            </div>
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                ${programs.slice(0, 6).map((p, i) => `
+                                    <div class="scroll-reveal bg-white rounded-3xl overflow-hidden shadow-lg card-hover group" style="transition-delay: ${i*100}ms;">
+                                        <div class="relative h-48 overflow-hidden">
+                                            <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                                            ${p.featured ? `<div class="absolute top-4 right-4 bg-secondary text-primary px-3 py-1 rounded-full text-sm font-bold">Unggulan</div>` : ''}
+                                        </div>
+                                        <div class="p-8">
+                                            <div class="w-14 h-14 bg-${p.color}-100 rounded-2xl flex items-center justify-center text-${p.color}-600 text-2xl mb-4"><i class="fas ${p.icon}"></i></div>
+                                            <h3 class="font-bold text-2xl mb-3">${p.title}</h3>
+                                            <p class="text-gray-600 mb-6">${p.desc}</p>
+                                            <a href="#/program" class="text-primary font-semibold flex items-center gap-2 group-hover:gap-4 transition-all">Pelajari Lebih Lanjut <i class="fas fa-arrow-right"></i></a>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="text-center mt-12">
+                                <a href="#/program" class="inline-block bg-primary text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-900 transition-colors shadow-lg">Lihat Semua Program</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-24 bg-white">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                                <div class="scroll-reveal order-2 lg:order-1">
+                                    <span class="text-secondary font-semibold text-lg">Fasilitas Modern</span>
+                                    <h2 class="font-serif text-4xl md:text-5xl font-bold text-gray-900 mt-2 mb-6">Lingkungan Belajar <span class="text-primary">Nyaman & Lengkap</span></h2>
+                                    <p class="text-gray-600 text-lg mb-8 leading-relaxed">Kami menyediakan sarana dan prasarana pendidikan terbaik untuk mendukung proses pembelajaran yang efektif dan menyenangkan.</p>
+                                    <div class="grid sm:grid-cols-2 gap-6">
+                                        ${facilities.map(f => `
+                                            <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl hover:bg-blue-50 transition-colors">
+                                                <div class="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center text-primary text-xl"><i class="fas ${f.icon}"></i></div>
+                                                <div><h4 class="font-bold">${f.name}</h4><p class="text-sm text-gray-600">${f.desc}</p></div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    <div class="mt-10">
+                                        <a href="#/fasilitas" class="bg-primary text-white px-8 py-3 rounded-full font-semibold hover:bg-blue-900 transition-colors shadow-lg">Jelajahi Fasilitas</a>
+                                    </div>
+                                </div>
+                                <div class="scroll-reveal order-1 lg:order-2 relative">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div class="space-y-4 mt-8">
+                                            <img src="https://images.unsplash.com/photo-1562774053-701939374585?w=400" class="rounded-2xl shadow-lg w-full h-48 object-cover hover:scale-105 transition-transform">
+                                            <img src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=400" class="rounded-2xl shadow-lg w-full h-64 object-cover hover:scale-105 transition-transform">
+                                        </div>
+                                        <div class="space-y-4">
+                                            <img src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=400" class="rounded-2xl shadow-lg w-full h-64 object-cover hover:scale-105 transition-transform">
+                                            <img src="https://images.unsplash.com/photo-1571260899304-425eee4c7efc?w=400" class="rounded-2xl shadow-lg w-full h-48 object-cover hover:scale-105 transition-transform">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-24 bg-primary text-white relative overflow-hidden">
+                        <div class="absolute inset-0 opacity-10">
+                            <div class="absolute top-0 left-0 w-96 h-96 bg-white rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+                            <div class="absolute bottom-0 right-0 w-96 h-96 bg-white rounded-full translate-x-1/2 translate-y-1/2"></div>
+                        </div>
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div class="text-center mb-16 scroll-reveal">
+                                <span class="text-secondary font-semibold text-lg">Prestasi Gemilang</span>
+                                <h2 class="font-serif text-4xl md:text-5xl font-bold mt-2 mb-4">Buah Karya & <span class="text-secondary">Prestasi</span></h2>
+                                <p class="text-blue-200 max-w-2xl mx-auto text-lg">Berbagai pencapaian membanggakan di tingkat nasional dan internasional.</p>
+                            </div>
+                            <div class="grid md:grid-cols-3 gap-8">
+                                ${achievements.slice(0, 3).map((a, i) => `
+                                    <div class="scroll-reveal bg-white/10 backdrop-blur-md rounded-3xl p-8 border border-white/20 hover:bg-white/20 transition-all" style="transition-delay: ${i*100}ms;">
+                                        <div class="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center text-primary text-3xl mb-6"><i class="fas ${a.icon}"></i></div>
+                                        <h3 class="font-bold text-2xl mb-3">${a.title}</h3>
+                                        <p class="text-blue-100 mb-4">${a.desc}</p>
+                                        <div class="flex items-center gap-2 text-secondary font-semibold"><i class="fas fa-calendar"></i> ${a.year}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="mt-16 text-center scroll-reveal">
+                                <div class="inline-flex items-center gap-8 bg-white/10 rounded-full px-8 py-4 backdrop-blur-md">
+                                    <div class="text-center"><div class="text-3xl font-bold text-secondary">47</div><div class="text-sm text-blue-200">Prestasi Internasional</div></div>
+                                    <div class="w-px h-12 bg-white/30"></div>
+                                    <div class="text-center"><div class="text-3xl font-bold text-secondary">128</div><div class="text-sm text-blue-200">Prestasi Nasional</div></div>
+                                    <div class="w-px h-12 bg-white/30"></div>
+                                    <div class="text-center"><div class="text-3xl font-bold text-secondary">340+</div><div class="text-sm text-blue-200">Prestasi Daerah</div></div>
+                                </div>
+                            </div>
+                            <div class="mt-12 text-center">
+                                <a href="#/prestasi" class="inline-block border-2 border-secondary text-secondary px-8 py-3 rounded-full font-semibold hover:bg-secondary hover:text-primary transition-all">Lihat Semua Prestasi</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-24 bg-gray-50">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="text-center mb-16 scroll-reveal">
+                                <span class="text-secondary font-semibold text-lg">Testimoni</span>
+                                <h2 class="font-serif text-4xl md:text-5xl font-bold text-gray-900 mt-2">Apa Kata <span class="text-primary">Mereka?</span></h2>
+                            </div>
+                            <div class="relative max-w-5xl mx-auto" id="testimonial-container">
+                                <div class="overflow-hidden">
+                                    <div class="flex transition-transform duration-500" id="testimonial-slider">
+                                        ${testimonials.map(t => `
+                                            <div class="w-full md:w-1/2 lg:w-1/3 flex-shrink-0 px-4">
+                                                <div class="bg-white rounded-3xl p-8 shadow-lg h-full">
+                                                    <div class="flex items-center gap-1 text-secondary mb-4">${Array(t.rating).fill('<i class="fas fa-star"></i>').join('')}</div>
+                                                    <p class="text-gray-600 mb-6 italic">"${t.text}"</p>
+                                                    <div class="flex items-center gap-4">
+                                                        <img src="${t.image}" alt="${t.name}" class="w-12 h-12 rounded-full object-cover">
+                                                        <div><div class="font-bold">${t.name}</div><div class="text-sm text-gray-500">${t.role}</div></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                                <div class="flex justify-center gap-4 mt-8">
+                                    <button onclick="slideTestimonial(-1)" class="w-12 h-12 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><i class="fas fa-chevron-left"></i></button>
+                                    <button onclick="slideTestimonial(1)" class="w-12 h-12 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><i class="fas fa-chevron-right"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-24 bg-white">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="flex flex-col md:flex-row justify-between items-end mb-12 scroll-reveal">
+                                <div>
+                                    <span class="text-secondary font-semibold text-lg">Berita & Kegiatan</span>
+                                    <h2 class="font-serif text-4xl md:text-5xl font-bold text-gray-900 mt-2">Info <span class="text-primary">Terkini</span></h2>
+                                </div>
+                                <a href="#/berita" class="text-primary font-semibold flex items-center gap-2 hover:gap-4 transition-all mt-4 md:mt-0">Lihat Semua Berita <i class="fas fa-arrow-right"></i></a>
+                            </div>
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                ${news.slice(0, 3).map((n, i) => `
+                                    <article class="scroll-reveal group cursor-pointer" onclick="window.location.hash='#/berita-detail?id=${n.id}'" style="transition-delay: ${i*100}ms;">
+                                        <div class="relative overflow-hidden rounded-2xl mb-4">
+                                            <img src="${n.image}" alt="${n.title}" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500">
+                                            <div class="absolute top-4 left-4 ${n.category === 'Kegiatan' ? 'bg-secondary text-primary' : n.category === 'Prestasi' ? 'bg-primary text-white' : 'bg-accent text-white'} px-3 py-1 rounded-full text-sm font-bold">${n.category}</div>
+                                        </div>
+                                        <div class="flex items-center gap-4 text-sm text-gray-500 mb-3">
+                                            <span><i class="far fa-calendar mr-1"></i> ${formatDate(n.date)}</span>
+                                            <span><i class="far fa-user mr-1"></i> ${n.author}</span>
+                                        </div>
+                                        <h3 class="font-bold text-xl mb-2 group-hover:text-primary transition-colors">${n.title}</h3>
+                                        <p class="text-gray-600 line-clamp-2">${n.excerpt}</p>
+                                    </article>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-24 relative overflow-hidden">
+                        <div class="absolute inset-0">
+                            <img src="${settings.heroImage}" alt="Background" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-primary/90"></div>
+                        </div>
+                        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 scroll-reveal">
+                            <h2 class="font-serif text-4xl md:text-6xl font-bold text-white mb-6">Siap Bergabung<br>dengan Kami?</h2>
+                            <p class="text-xl text-blue-200 mb-10 max-w-2xl mx-auto">Daftarkan putra-putri Anda sekarang dan jadilah bagian dari generasi unggul yang akan membangun masa depan Indonesia.</p>
+                            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                                ${settings.ppdbOpen ? `<a href="#/ppdb" class="bg-secondary text-primary px-10 py-4 rounded-full font-bold text-lg hover:bg-yellow-400 transition-all transform hover:scale-105 shadow-xl">Daftar Sekarang</a>` : '<span class="text-white bg-white/20 px-6 py-3 rounded-full">PPDB Belum Dibuka</span>'}
+                                <a href="tel:${settings.phone.replace(/\D/g, '')}" class="glass-effect text-white px-10 py-4 rounded-full font-bold text-lg hover:bg-white hover:text-primary transition-all flex items-center justify-center gap-2"><i class="fas fa-phone"></i> Hubungi Kami</a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <footer class="bg-gray-900 text-white pt-20 pb-10">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+                                <div>
+                                    <div class="flex items-center space-x-3 mb-6">
+                                        <div class="w-12 h-12 bg-secondary rounded-full flex items-center justify-center text-primary font-bold text-xl overflow-hidden">
+                                            ${settings.logo ? `<img src="${settings.logo}" class="w-full h-full object-cover">` : '<i class="fas fa-graduation-cap"></i>'}
+                                        </div>
+                                        <div><h3 class="font-serif font-bold text-xl">SMA Negeri 1</h3><p class="text-secondary text-sm">Excellence</p></div>
+                                    </div>
+                                    <p class="text-gray-400 mb-6 leading-relaxed">Mencetak generasi unggul yang beriman, bertakwa, berprestasi, dan berakhlak mulia.</p>
+                                    <div class="flex gap-4">
+                                        <a href="#" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-facebook-f"></i></a>
+                                        <a href="#" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-instagram"></i></a>
+                                        <a href="#" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-youtube"></i></a>
+                                        <a href="#" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-tiktok"></i></a>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-xl mb-6 text-secondary">Tautan Cepat</h4>
+                                    <ul class="space-y-3">
+                                        <li><a href="#/" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2"><i class="fas fa-chevron-right text-xs"></i> Beranda</a></li>
+                                        <li><a href="#/profil" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2"><i class="fas fa-chevron-right text-xs"></i> Profil</a></li>
+                                        <li><a href="#/program" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2"><i class="fas fa-chevron-right text-xs"></i> Program Studi</a></li>
+                                        <li><a href="#/fasilitas" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2"><i class="fas fa-chevron-right text-xs"></i> Fasilitas</a></li>
+                                        <li><a href="#/berita" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2"><i class="fas fa-chevron-right text-xs"></i> Berita</a></li>
+                                        <li><a href="#/kontak" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2"><i class="fas fa-chevron-right text-xs"></i> Kontak</a></li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-xl mb-6 text-secondary">Kontak Kami</h4>
+                                    <ul class="space-y-4">
+                                        <li class="flex items-start gap-3"><i class="fas fa-map-marker-alt text-secondary mt-1"></i><span class="text-gray-400">${settings.address}</span></li>
+                                        <li class="flex items-center gap-3"><i class="fas fa-phone text-secondary"></i><span class="text-gray-400">${settings.phone}</span></li>
+                                        <li class="flex items-center gap-3"><i class="fas fa-envelope text-secondary"></i><span class="text-gray-400">${settings.email}</span></li>
+                                        <li class="flex items-center gap-3"><i class="fas fa-clock text-secondary"></i><span class="text-gray-400">${settings.hours}</span></li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-xl mb-6 text-secondary">Newsletter</h4>
+                                    <p class="text-gray-400 mb-4">Dapatkan informasi terbaru seputar kegiatan dan prestasi sekolah.</p>
+                                    <form onsubmit="handleSubscribe(event)" class="space-y-3">
+                                        <input type="email" placeholder="Email Anda" required class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder-gray-500 focus:outline-none focus:border-secondary transition-colors">
+                                        <button type="submit" class="w-full bg-secondary text-primary font-bold py-3 rounded-lg hover:bg-yellow-400 transition-colors">Berlangganan</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                                <p class="text-gray-500 text-sm"> ${new Date().getFullYear()} ${settings.schoolName}. Hak Cipta Dilindungi.</p>
+                                <div class="flex gap-6 text-sm text-gray-500">
+                                    <a href="#" class="hover:text-white transition-colors">Kebijakan Privasi</a>
+                                    <a href="#" class="hover:text-white transition-colors">Syarat & Ketentuan</a>
+                                    <a href="#/admin" class="hover:text-secondary transition-colors"><i class="fas fa-lock mr-1"></i> Admin Login</a>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+
+                    ${settings.videoUrl ? `
+                    <div id="video-modal" class="fixed inset-0 z-[60] hidden bg-black/90 flex items-center justify-center p-4">
+                        <div class="relative max-w-4xl w-full">
+                            <button onclick="document.getElementById('video-modal').classList.add('hidden')" class="absolute -top-12 right-0 text-white text-3xl hover:text-secondary transition-colors"><i class="fas fa-times"></i></button>
+                            <div class="aspect-video bg-black rounded-2xl overflow-hidden">
+                                <iframe id="video-iframe" width="100%" height="100%" src="" frameborder="0" allowfullscreen class="hidden"></iframe>
+                                <div id="video-fallback" class="w-full h-full flex items-center justify-center text-white">
+                                    <div class="text-center"><i class="fas fa-play-circle text-6xl text-secondary mb-4"></i><p>Video Profil</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>` : ''}
+                `;
+            },
+            renderProfil() {
+                const settings = Store.getSettings();
+                const stats = Store.get().stats;
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Profil Sekolah</h1>
+                            <p class="text-xl text-blue-200">Mengenal lebih dekat ${settings.schoolName}</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-white">
+                        <div class="max-w-5xl mx-auto px-4">
+                            <div class="prose prose-lg max-w-none text-gray-600 leading-relaxed space-y-6">
+                                <p class="text-xl"><strong class="text-primary">${settings.schoolName}</strong> adalah lembaga pendidikan menengah atas unggulan yang berkomitmen mencetak generasi berkualitas. Berdiri sejak tahun <strong>${new Date().getFullYear() - stats.years}</strong>, sekolah ini telah menghasilkan ribuan alumni yang berhasil di berbagai bidang.</p>
+                                <div class="grid md:grid-cols-3 gap-6 my-12">
+                                    <div class="bg-primary/5 p-6 rounded-2xl text-center"><div class="text-4xl font-bold text-primary mb-2">${stats.years}</div><div class="text-gray-600">Tahun Pengalaman</div></div>
+                                    <div class="bg-primary/5 p-6 rounded-2xl text-center"><div class="text-4xl font-bold text-primary mb-2">${stats.students}</div><div class="text-gray-600">Siswa Aktif</div></div>
+                                    <div class="bg-primary/5 p-6 rounded-2xl text-center"><div class="text-4xl font-bold text-primary mb-2">${stats.teachers}</div><div class="text-gray-600">Tenaga Pendidik</div></div>
+                                </div>
+                                <h3 class="text-2xl font-bold text-gray-900">Visi</h3>
+                                <p>Menjadi sekolah unggul yang menghasilkan lulusan beriman, bertakwa, berprestasi, dan berakhlak mulia dengan kompetensi global.</p>
+                                <h3 class="text-2xl font-bold text-gray-900">Misi</h3>
+                                <ul class="list-disc pl-6 space-y-2">
+                                    <li>Menyelenggarakan pendidikan berkualitas berbasis teknologi dan informasi</li>
+                                    <li>Mengembangkan potensi siswa secara optimal dalam bidang akademik dan non-akademik</li>
+                                    <li>Membentuk karakter siswa yang berakhlak mulia dan berbudaya lingkungan</li>
+                                    <li>Membangun kerjasama dengan stakeholders untuk meningkatkan mutu pendidikan</li>
+                                    <li>Mempersiapkan siswa untuk melanjutkan studi ke jenjang yang lebih tinggi</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderProgram() {
+                const programs = Store.getPrograms();
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Program Studi</h1>
+                            <p class="text-xl text-blue-200">Pilihan jalur pendidikan sesuai minat dan bakat</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-gray-50">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                ${programs.map((p, i) => `
+                                    <div class="scroll-reveal bg-white rounded-3xl overflow-hidden shadow-lg card-hover group" style="transition-delay: ${i*100}ms;">
+                                        <div class="relative h-56 overflow-hidden">
+                                            <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                                            ${p.featured ? `<div class="absolute top-4 right-4 bg-secondary text-primary px-3 py-1 rounded-full text-sm font-bold">Unggulan</div>` : ''}
+                                        </div>
+                                        <div class="p-8">
+                                            <div class="w-14 h-14 bg-${p.color}-100 rounded-2xl flex items-center justify-center text-${p.color}-600 text-2xl mb-4"><i class="fas ${p.icon}"></i></div>
+                                            <h3 class="font-bold text-2xl mb-3">${p.title}</h3>
+                                            <p class="text-gray-600">${p.desc}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderFasilitas() {
+                const facilities = Store.getFacilities();
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Fasilitas</h1>
+                            <p class="text-xl text-blue-200">Sarana dan prasarana pendukung pembelajaran modern</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-white">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                ${facilities.map((f, i) => `
+                                    <div class="scroll-reveal bg-gray-50 rounded-2xl p-8 hover:bg-blue-50 transition-all border border-gray-100" style="transition-delay: ${i*100}ms;">
+                                        <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center text-primary text-3xl mb-6"><i class="fas ${f.icon}"></i></div>
+                                        <h3 class="font-bold text-2xl mb-3">${f.name}</h3>
+                                        <p class="text-gray-600 text-lg">${f.desc}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderPrestasi() {
+                const achievements = Store.getAchievements();
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Prestasi</h1>
+                            <p class="text-xl text-blue-200">Pencapaian membanggakan siswa dan sekolah</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-gray-50">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                ${achievements.map((a, i) => `
+                                    <div class="scroll-reveal bg-white rounded-3xl overflow-hidden shadow-lg" style="transition-delay: ${i*100}ms;">
+                                        <div class="h-2 bg-secondary"></div>
+                                        <div class="p-8">
+                                            <div class="flex items-center justify-between mb-4">
+                                                <span class="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-semibold">${a.category}</span>
+                                                <span class="text-gray-500 text-sm"><i class="far fa-calendar mr-1"></i> ${a.year}</span>
+                                            </div>
+                                            <div class="w-14 h-14 bg-secondary/20 rounded-2xl flex items-center justify-center text-secondary text-2xl mb-4"><i class="fas ${a.icon}"></i></div>
+                                            <h3 class="font-bold text-xl mb-3">${a.title}</h3>
+                                            <p class="text-gray-600">${a.desc}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderBerita() {
+                const news = Store.getNews();
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Berita & Kegiatan</h1>
+                            <p class="text-xl text-blue-200">Informasi terkini seputar sekolah</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-white">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                ${news.map((n, i) => `
+                                    <article class="scroll-reveal group cursor-pointer" onclick="window.location.hash='#/berita-detail?id=${n.id}'" style="transition-delay: ${i*100}ms;">
+                                        <div class="relative overflow-hidden rounded-2xl mb-4">
+                                            <img src="${n.image}" alt="${n.title}" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500">
+                                            <div class="absolute top-4 left-4 ${n.category === 'Kegiatan' ? 'bg-secondary text-primary' : n.category === 'Prestasi' ? 'bg-primary text-white' : 'bg-accent text-white'} px-3 py-1 rounded-full text-sm font-bold">${n.category}</div>
+                                        </div>
+                                        <div class="flex items-center gap-4 text-sm text-gray-500 mb-3">
+                                            <span><i class="far fa-calendar mr-1"></i> ${formatDate(n.date)}</span>
+                                            <span><i class="far fa-user mr-1"></i> ${n.author}</span>
+                                        </div>
+                                        <h3 class="font-bold text-xl mb-2 group-hover:text-primary transition-colors">${n.title}</h3>
+                                        <p class="text-gray-600 line-clamp-2">${n.excerpt}</p>
+                                    </article>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderBeritaDetail() {
+                const params = new URLSearchParams(window.location.hash.split('?')[1]);
+                const id = parseInt(params.get('id'));
+                const news = Store.getNews();
+                const item = news.find(n => n.id === id) || news[0];
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-4xl mx-auto px-4">
+                            <button onclick="window.location.hash='#/berita'" class="mb-6 text-blue-200 hover:text-white flex items-center gap-2"><i class="fas fa-arrow-left"></i> Kembali ke Berita</button>
+                            <span class="bg-secondary text-primary px-3 py-1 rounded-full text-sm font-bold">${item.category}</span>
+                            <h1 class="font-serif text-4xl md:text-5xl font-bold mt-4 mb-4">${item.title}</h1>
+                            <div class="flex items-center gap-6 text-blue-200">
+                                <span><i class="far fa-calendar mr-2"></i> ${formatDate(item.date)}</span>
+                                <span><i class="far fa-user mr-2"></i> ${item.author}</span>
+                            </div>
+                        </div>
+                    </section>
+                    <article class="py-16 bg-white">
+                        <div class="max-w-4xl mx-auto px-4">
+                            <img src="${item.image}" alt="${item.title}" class="w-full h-96 object-cover rounded-3xl shadow-xl mb-10">
+                            <div class="prose prose-lg max-w-none text-gray-700 leading-relaxed">
+                                <p class="text-xl font-medium mb-6 text-gray-900">${item.excerpt}</p>
+                                <p>${item.content || item.excerpt + '. ' + item.excerpt + '. ' + item.excerpt}</p>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            },
+            renderGaleri() {
+                const gallery = Store.getGallery();
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Galeri</h1>
+                            <p class="text-xl text-blue-200">Dokumentasi kegiatan dan momen berharga</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-gray-50">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                ${gallery.map((g, i) => `
+                                    <div class="scroll-reveal group relative overflow-hidden rounded-2xl shadow-lg cursor-pointer" style="transition-delay: ${i*100}ms;" onclick="openLightbox('${g.image}')">
+                                        <img src="${g.image}" alt="${g.title}" class="w-full h-72 object-cover group-hover:scale-110 transition-transform duration-500">
+                                        <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6">
+                                            <p class="text-white font-bold text-lg">${g.title}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderKontak() {
+                const settings = Store.getSettings();
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">Hubungi Kami</h1>
+                            <p class="text-xl text-blue-200">Kami siap membantu informasi yang Anda butuhkan</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-white">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid lg:grid-cols-2 gap-16">
+                                <div class="scroll-reveal">
+                                    <h2 class="font-serif text-3xl font-bold mb-8">Informasi Kontak</h2>
+                                    <div class="space-y-6">
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary text-xl shrink-0"><i class="fas fa-map-marker-alt"></i></div>
+                                            <div><h4 class="font-bold text-lg">Alamat</h4><p class="text-gray-600">${settings.address}</p></div>
+                                        </div>
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary text-xl shrink-0"><i class="fas fa-phone"></i></div>
+                                            <div><h4 class="font-bold text-lg">Telepon</h4><p class="text-gray-600">${settings.phone}</p></div>
+                                        </div>
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary text-xl shrink-0"><i class="fas fa-envelope"></i></div>
+                                            <div><h4 class="font-bold text-lg">Email</h4><p class="text-gray-600">${settings.email}</p></div>
+                                        </div>
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary text-xl shrink-0"><i class="fas fa-clock"></i></div>
+                                            <div><h4 class="font-bold text-lg">Jam Operasional</h4><p class="text-gray-600">${settings.hours}</p></div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-10">
+                                        <h4 class="font-bold text-lg mb-4">Ikuti Kami</h4>
+                                        <div class="flex gap-4">
+                                            <a href="#" class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-facebook-f"></i></a>
+                                            <a href="#" class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-instagram"></i></a>
+                                            <a href="#" class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white hover:bg-secondary hover:text-primary transition-all"><i class="fab fa-youtube"></i></a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="scroll-reveal bg-gray-50 p-8 rounded-3xl">
+                                    <h2 class="font-serif text-3xl font-bold mb-6">Kirim Pesan</h2>
+                                    <form onsubmit="handleContact(event)" class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                                            <input type="text" name="name" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                            <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Subjek</label>
+                                            <input type="text" name="subject" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Pesan</label>
+                                            <textarea name="message" rows="5" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"></textarea>
+                                        </div>
+                                        <button type="submit" class="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-900 transition-all shadow-lg">Kirim Pesan</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            renderPpdb() {
+                const settings = Store.getSettings();
+                if (!settings.ppdbOpen) return `<section class="pt-40 pb-20 text-center"><h1 class="text-3xl font-bold">PPDB Belum Dibuka</h1></section>`;
+                return `
+                    <section class="pt-32 pb-20 bg-gradient-to-br from-primary to-accent text-white">
+                        <div class="max-w-7xl mx-auto px-4 text-center">
+                            <h1 class="font-serif text-5xl font-bold mb-4">PPDB Online</h1>
+                            <p class="text-xl text-blue-200">Pendaftaran Peserta Didik Baru ${new Date().getFullYear()}/${new Date().getFullYear()+1}</p>
+                        </div>
+                    </section>
+                    <section class="py-24 bg-gray-50">
+                        <div class="max-w-3xl mx-auto px-4">
+                            <div class="bg-white rounded-3xl shadow-xl p-8 md:p-12">
+                                <h2 class="text-2xl font-bold mb-8 text-center">Formulir Pendaftaran</h2>
+                                <form onsubmit="handlePpdb(event)" class="space-y-6">
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                                            <input type="text" name="nama" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">NISN</label>
+                                            <input type="text" name="nisn" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                    </div>
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Tempat Lahir</label>
+                                            <input type="text" name="tempat_lahir" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir</label>
+                                            <input type="date" name="tanggal_lahir" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                    </div>
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Kelamin</label>
+                                            <select name="jk" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                                <option value="">Pilih</option>
+                                                <option value="L">Laki-laki</option>
+                                                <option value="P">Perempuan</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Asal Sekolah</label>
+                                            <input type="text" name="asal_sekolah" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Alamat Lengkap</label>
+                                        <textarea name="alamat" rows="3" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"></textarea>
+                                    </div>
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">No. HP Ortu</label>
+                                            <input type="tel" name="hp_ortu" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">Pilihan Program</label>
+                                            <select name="program" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                                <option value="">Pilih Program</option>
+                                                ${Store.getPrograms().map(p => `<option value="${p.title}">${p.title}</option>`).join('')}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-900 transition-all shadow-lg flex items-center justify-center gap-2">
+                                        <i class="fas fa-paper-plane"></i> Kirim Pendaftaran
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+
+            // ==================== ADMIN PAGES ====================
+            renderAdminLogin() {
+                return `
+                    <div class="min-h-screen bg-gradient-to-br from-primary to-accent flex items-center justify-center p-4">
+                        <div class="bg-white rounded-3xl shadow-2xl p-8 md:p-12 w-full max-w-md fade-in">
+                            <div class="text-center mb-8">
+                                <div class="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary text-3xl mx-auto mb-4"><i class="fas fa-user-shield"></i></div>
+                                <h1 class="font-serif text-3xl font-bold text-gray-900">Admin Login</h1>
+                                <p class="text-gray-500 mt-2">Panel Pengelolaan Website</p>
+                            </div>
+                            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                                    <input type="text" name="username" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                                    <input type="password" name="password" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all">
+                                </div>
+                                <button type="submit" class="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-900 transition-all shadow-lg">Masuk</button>
+                            </form>
+                            <div class="mt-6 text-center">
+                                <a href="#/" class="text-gray-500 hover:text-primary transition-colors"><i class="fas fa-arrow-left mr-2"></i>Kembali ke Website</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminDashboard() {
+                const data = Store.get();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-primary text-xl"><i class="fas fa-newspaper"></i></div>
+                                    <span class="text-green-500 text-sm font-semibold"><i class="fas fa-arrow-up mr-1"></i> Aktif</span>
+                                </div>
+                                <div class="text-3xl font-bold text-gray-900">${data.news.length}</div>
+                                <div class="text-gray-500 text-sm">Total Berita</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center text-secondary text-xl"><i class="fas fa-trophy"></i></div>
+                                </div>
+                                <div class="text-3xl font-bold text-gray-900">${data.achievements.length}</div>
+                                <div class="text-gray-500 text-sm">Total Prestasi</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 text-xl"><i class="fas fa-user-plus"></i></div>
+                                </div>
+                                <div class="text-3xl font-bold text-gray-900">${data.ppdb.length}</div>
+                                <div class="text-gray-500 text-sm">Pendaftar PPDB</div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-green-600 text-xl"><i class="fas fa-envelope"></i></div>
+                                </div>
+                                <div class="text-3xl font-bold text-gray-900">${data.messages.length}</div>
+                                <div class="text-gray-500 text-sm">Pesan Masuk</div>
+                            </div>
+                        </div>
+                        <div class="grid lg:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                                <h3 class="font-bold text-xl mb-4 flex items-center gap-2"><i class="fas fa-chart-line text-primary"></i> Aktivitas Terbaru</h3>
+                                <div class="space-y-4">
+                                    ${data.ppdb.slice(-5).reverse().map(p => `
+                                        <div class="flex items-center gap-4 p-3 bg-gray-50 rounded-xl">
+                                            <div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary"><i class="fas fa-user-plus"></i></div>
+                                            <div class="flex-1"><div class="font-semibold text-sm">Pendaftaran PPDB Baru</div><div class="text-xs text-gray-500">${p.nama} - ${p.program}</div></div>
+                                            <span class="text-xs text-gray-400">Baru</span>
+                                        </div>
+                                    `).join('') || '<div class="text-gray-500 text-center py-8">Belum ada aktivitas</div>'}
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                                <h3 class="font-bold text-xl mb-4 flex items-center gap-2"><i class="fas fa-envelope-open-text text-primary"></i> Pesan Terbaru</h3>
+                                <div class="space-y-4">
+                                    ${data.messages.slice(-5).reverse().map(m => `
+                                        <div class="flex items-center gap-4 p-3 bg-gray-50 rounded-xl">
+                                            <div class="w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center text-accent"><i class="fas fa-envelope"></i></div>
+                                            <div class="flex-1"><div class="font-semibold text-sm">${m.name}</div><div class="text-xs text-gray-500 line-clamp-1">${m.message}</div></div>
+                                        </div>
+                                    `).join('') || '<div class="text-gray-500 text-center py-8">Belum ada pesan</div>'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminBerita() {
+                const news = Store.getNews();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="flex justify-between items-center">
+                            <div class="relative"><input type="text" id="search-berita" placeholder="Cari berita..." onkeyup="filterTable('berita-table', this.value)" class="pl-10 pr-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none w-64"></div>
+                            <button onclick="openModalBerita()" class="bg-primary text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-900 transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Berita</button>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full" id="berita-table">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr><th class="text-left px-6 py-4 font-semibold text-gray-700">Judul</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Kategori</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Tanggal</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Aksi</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${news.map(n => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4"><div class="flex items-center gap-3"><img src="${n.image}" class="w-12 h-12 rounded-lg object-cover"><div><div class="font-semibold text-gray-900">${n.title}</div><div class="text-sm text-gray-500 line-clamp-1">${n.excerpt}</div></div></div></td>
+                                                <td class="px-6 py-4"><span class="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-semibold">${n.category}</span></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${formatDate(n.date)}</td>
+                                                <td class="px-6 py-4">
+                                                    <div class="flex gap-2">
+                                                        <button onclick="editBerita(${n.id})" class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center hover:bg-blue-200 transition-colors"><i class="fas fa-edit text-sm"></i></button>
+                                                        <button onclick="deleteBerita(${n.id})" class="w-8 h-8 bg-red-100 text-red-600 rounded-lg flex items-center justify-center hover:bg-red-200 transition-colors"><i class="fas fa-trash text-sm"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminPrestasi() {
+                const achievements = Store.getAchievements();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="flex justify-between items-center">
+                            <div class="relative"><input type="text" placeholder="Cari prestasi..." onkeyup="filterTable('prestasi-table', this.value)" class="pl-10 pr-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none w-64"></div>
+                            <button onclick="openModalPrestasi()" class="bg-primary text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-900 transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Prestasi</button>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full" id="prestasi-table">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr><th class="text-left px-6 py-4 font-semibold text-gray-700">Prestasi</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Kategori</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Tahun</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Aksi</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${achievements.map(a => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4"><div class="font-semibold text-gray-900">${a.title}</div><div class="text-sm text-gray-500 line-clamp-1">${a.desc}</div></td>
+                                                <td class="px-6 py-4"><span class="bg-secondary/20 text-primary px-3 py-1 rounded-full text-xs font-semibold">${a.category}</span></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${a.year}</td>
+                                                <td class="px-6 py-4">
+                                                    <div class="flex gap-2">
+                                                        <button onclick="editPrestasi(${a.id})" class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center hover:bg-blue-200 transition-colors"><i class="fas fa-edit text-sm"></i></button>
+                                                        <button onclick="deletePrestasi(${a.id})" class="w-8 h-8 bg-red-100 text-red-600 rounded-lg flex items-center justify-center hover:bg-red-200 transition-colors"><i class="fas fa-trash text-sm"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminProgram() {
+                const programs = Store.getPrograms();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="flex justify-between items-center">
+                            <div class="relative"><input type="text" placeholder="Cari program..." onkeyup="filterTable('program-table', this.value)" class="pl-10 pr-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none w-64"></div>
+                            <button onclick="openModalProgram()" class="bg-primary text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-900 transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Program</button>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full" id="program-table">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr><th class="text-left px-6 py-4 font-semibold text-gray-700">Program</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Deskripsi</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Unggulan</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Aksi</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${programs.map(p => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-${p.color}-100 rounded-lg flex items-center justify-center text-${p.color}-600"><i class="fas ${p.icon}"></i></div><span class="font-semibold">${p.title}</span></div></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600 line-clamp-2 max-w-xs">${p.desc}</td>
+                                                <td class="px-6 py-4">${p.featured ? '<span class="bg-secondary/20 text-primary px-3 py-1 rounded-full text-xs font-semibold">Unggulan</span>' : '<span class="text-gray-400">-</span>'}</td>
+                                                <td class="px-6 py-4">
+                                                    <div class="flex gap-2">
+                                                        <button onclick="editProgram(${p.id})" class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center hover:bg-blue-200 transition-colors"><i class="fas fa-edit text-sm"></i></button>
+                                                        <button onclick="deleteProgram(${p.id})" class="w-8 h-8 bg-red-100 text-red-600 rounded-lg flex items-center justify-center hover:bg-red-200 transition-colors"><i class="fas fa-trash text-sm"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminFasilitas() {
+                const facilities = Store.getFacilities();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="flex justify-between items-center">
+                            <button onclick="openModalFasilitas()" class="bg-primary text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-900 transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Fasilitas</button>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full" id="fasilitas-table">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr><th class="text-left px-6 py-4 font-semibold text-gray-700">Nama</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Deskripsi</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Aksi</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${facilities.map(f => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary"><i class="fas ${f.icon}"></i></div><span class="font-semibold">${f.name}</span></div></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${f.desc}</td>
+                                                <td class="px-6 py-4">
+                                                    <div class="flex gap-2">
+                                                        <button onclick="editFasilitas(${f.id})" class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center hover:bg-blue-200 transition-colors"><i class="fas fa-edit text-sm"></i></button>
+                                                        <button onclick="deleteFasilitas(${f.id})" class="w-8 h-8 bg-red-100 text-red-600 rounded-lg flex items-center justify-center hover:bg-red-200 transition-colors"><i class="fas fa-trash text-sm"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminTestimoni() {
+                const testimonials = Store.getTestimonials();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="flex justify-between items-center">
+                            <button onclick="openModalTestimoni()" class="bg-primary text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-900 transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Testimoni</button>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr><th class="text-left px-6 py-4 font-semibold text-gray-700">Nama</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Testimoni</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Rating</th><th class="text-left px-6 py-4 font-semibold text-gray-700">Aksi</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${testimonials.map(t => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4"><div class="flex items-center gap-3"><img src="${t.image}" class="w-10 h-10 rounded-full object-cover"><div><div class="font-semibold">${t.name}</div><div class="text-xs text-gray-500">${t.role}</div></div></div></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600 max-w-xs line-clamp-2">${t.text}</td>
+                                                <td class="px-6 py-4 text-secondary">${Array(t.rating).fill('<i class="fas fa-star text-xs"></i>').join('')}</td>
+                                                <td class="px-6 py-4">
+                                                    <div class="flex gap-2">
+                                                        <button onclick="editTestimoni(${t.id})" class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center hover:bg-blue-200 transition-colors"><i class="fas fa-edit text-sm"></i></button>
+                                                        <button onclick="deleteTestimoni(${t.id})" class="w-8 h-8 bg-red-100 text-red-600 rounded-lg flex items-center justify-center hover:bg-red-200 transition-colors"><i class="fas fa-trash text-sm"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminGaleri() {
+                const gallery = Store.getGallery();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="flex justify-between items-center">
+                            <button onclick="openModalGaleri()" class="bg-primary text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-900 transition-colors flex items-center gap-2"><i class="fas fa-plus"></i> Tambah Foto</button>
+                        </div>
+                        <div class="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+                            ${gallery.map(g => `
+                                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden group relative">
+                                    <img src="${g.image}" class="w-full h-48 object-cover">
+                                    <div class="p-4">
+                                        <h4 class="font-semibold text-sm">${g.title}</h4>
+                                    </div>
+                                    <button onclick="deleteGaleri(${g.id})" class="absolute top-2 right-2 w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"><i class="fas fa-trash text-xs"></i></button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminPpdb() {
+                const ppdb = Store.getPpdb();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">No</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Nama</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">NISN</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Asal Sekolah</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Program Pilihan</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Tanggal Daftar</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${ppdb.length ? ppdb.map((p, i) => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4 text-sm text-gray-600">${i + 1}</td>
+                                                <td class="px-6 py-4 font-semibold text-gray-900">${p.nama}</td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${p.nisn}</td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${p.asal_sekolah}</td>
+                                                <td class="px-6 py-4"><span class="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-semibold">${p.program}</span></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${formatDate(p.tanggal_daftar)}</td>
+                                            </tr>
+                                        `).join('') : '<tr><td colspan="6" class="px-6 py-12 text-center text-gray-500">Belum ada pendaftar</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminPesan() {
+                const messages = Store.getMessages();
+                return `
+                    <div class="fade-in space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-100">
+                                        <tr>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Nama</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Email</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Subjek</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Pesan</th>
+                                            <th class="text-left px-6 py-4 font-semibold text-gray-700">Tanggal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${messages.length ? messages.slice().reverse().map(m => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4 font-semibold text-gray-900">${m.name}</td>
+                                                <td class="px-6 py-4 text-sm text-gray-600">${m.email}</td>
+                                                <td class="px-6 py-4 text-sm text-gray-900">${m.subject}</td>
+                                                <td class="px-6 py-4 text-sm text-gray-600 max-w-xs">${m.message}</td>
+                                                <td class="px-6 py-4 text-sm text-gray-500">${new Date(m.date).toLocaleDateString('id-ID')}</td>
+                                            </tr>
+                                        `).join('') : '<tr><td colspan="5" class="px-6 py-12 text-center text-gray-500">Belum ada pesan masuk</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            renderAdminPengaturan() {
+                const settings = Store.getSettings();
+                return `
+                    <div class="fade-in max-w-3xl">
+                        <form onsubmit="handleSettings(event)" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 space-y-6">
+                            <h3 class="font-bold text-xl mb-6">Pengaturan Website</h3>
+                            
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Sekolah</label>
+                                    <input type="text" name="schoolName" value="${settings.schoolName}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Tagline</label>
+                                    <input type="text" name="tagline" value="${settings.tagline}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Alamat</label>
+                                <textarea name="address" rows="2" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">${settings.address}</textarea>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Telepon</label>
+                                    <input type="text" name="phone" value="${settings.phone}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                    <input type="email" name="email" value="${settings.email}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                </div>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Jam Operasional</label>
+                                    <input type="text" name="hours" value="${settings.hours}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">URL Video Profil (YouTube Embed)</label>
+                                    <input type="text" name="videoUrl" value="${settings.videoUrl || ''}" placeholder="https://www.youtube.com/embed/..." class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Logo Sekolah</label>
+                                    <div class="file-drop rounded-xl p-4 text-center cursor-pointer relative" onclick="document.getElementById('logo-upload').click()">
+                                        <input type="file" id="logo-upload" name="logoFile" accept="image/*" class="hidden" onchange="previewFile(this, 'logo-preview')">
+                                        <img id="logo-preview" src="${settings.logo || ''}" class="mx-auto h-20 object-contain ${settings.logo ? '' : 'hidden'}">
+                                        <div id="logo-placeholder" class="${settings.logo ? 'hidden' : ''}"><i class="fas fa-cloud-upload-alt text-2xl text-gray-400 mb-2"></i><p class="text-sm text-gray-500">Klik untuk upload logo</p></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Hero Background</label>
+                                    <div class="file-drop rounded-xl p-4 text-center cursor-pointer relative" onclick="document.getElementById('hero-upload').click()">
+                                        <input type="file" id="hero-upload" name="heroFile" accept="image/*" class="hidden" onchange="previewFile(this, 'hero-preview')">
+                                        <img id="hero-preview" src="${settings.heroImage || ''}" class="mx-auto h-20 object-contain ${settings.heroImage ? '' : 'hidden'}">
+                                        <div id="hero-placeholder" class="${settings.heroImage ? 'hidden' : ''}"><i class="fas fa-cloud-upload-alt text-2xl text-gray-400 mb-2"></i><p class="text-sm text-gray-500">Klik untuk upload hero</p></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
+                                <input type="checkbox" name="ppdbOpen" id="ppdbOpen" ${settings.ppdbOpen ? 'checked' : ''} class="w-5 h-5 text-primary rounded focus:ring-primary">
+                                <label for="ppdbOpen" class="font-medium text-gray-700">Buka Pendaftaran PPDB</label>
+                            </div>
+
+                            <div class="border-t border-gray-200 pt-6">
+                                <h4 class="font-bold text-lg mb-4 text-red-600"><i class="fas fa-lock mr-2"></i>Keamanan Admin</h4>
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Username Baru</label>
+                                        <input type="text" name="adminUser" value="${settings.adminUser}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Password Baru</label>
+                                        <input type="password" name="adminPass" placeholder="Kosongkan jika tidak ingin mengubah" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="submit" class="bg-primary text-white px-8 py-3 rounded-xl font-bold hover:bg-blue-900 transition-colors shadow-lg flex items-center gap-2">
+                                    <i class="fas fa-save"></i> Simpan Perubahan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+            }
+        };
+
+        // ==================== FORM HANDLERS ====================
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const form = e.target;
+            if (Auth.login(form.username.value, form.password.value)) {
+                showToast('Login berhasil! Selamat datang di panel admin.', 'success');
+                window.location.hash = '#/admin/dashboard';
+            } else {
+                showToast('Username atau password salah!', 'error');
+            }
+        }
+
+        function handleContact(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = Store.get();
+            data.messages.push({
+                id: generateId(),
+                name: form.name.value,
+                email: form.email.value,
+                subject: form.subject.value,
+                message: form.message.value,
+                date: new Date().toISOString()
+            });
+            Store.set(data);
+            showToast('Pesan berhasil dikirim! Kami akan segera menghubungi Anda.', 'success');
+            form.reset();
+        }
+
+        function handlePpdb(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = Store.get();
+            data.ppdb.push({
+                id: generateId(),
+                nama: form.nama.value,
+                nisn: form.nisn.value,
+                tempat_lahir: form.tempat_lahir.value,
+                tanggal_lahir: form.tanggal_lahir.value,
+                jk: form.jk.value,
+                asal_sekolah: form.asal_sekolah.value,
+                alamat: form.alamat.value,
+                hp_ortu: form.hp_ortu.value,
+                program: form.program.value,
+                tanggal_daftar: new Date().toISOString()
+            });
+            Store.set(data);
+            showToast('Pendaftaran berhasil! Data Anda telah tersimpan.', 'success');
+            form.reset();
+        }
+
+        function handleSubscribe(e) {
+            e.preventDefault();
+            const email = e.target.querySelector('input[type="email"]').value;
+            const data = Store.get();
+            if (!data.subscribers.includes(email)) {
+                data.subscribers.push(email);
+                Store.set(data);
+                showToast('Berlangganan newsletter berhasil!', 'success');
+            } else {
+                showToast('Email sudah terdaftar.', 'info');
+            }
+            e.target.reset();
+        }
+
+        function handleSettings(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = Store.get();
+            data.settings.schoolName = form.schoolName.value;
+            data.settings.tagline = form.tagline.value;
+            data.settings.address = form.address.value;
+            data.settings.phone = form.phone.value;
+            data.settings.email = form.email.value;
+            data.settings.hours = form.hours.value;
+            data.settings.videoUrl = form.videoUrl.value;
+            data.settings.ppdbOpen = form.ppdbOpen.checked;
+            data.settings.adminUser = form.adminUser.value;
+            if (form.adminPass.value) data.settings.adminPass = form.adminPass.value;
+            
+            // Handle file uploads in settings
+            const logoInput = document.getElementById('logo-upload');
+            const heroInput = document.getElementById('hero-upload');
+            
+            let pending = 0;
+            function checkDone() {
+                pending--;
+                if (pending <= 0) {
+                    Store.set(data);
+                    showToast('Pengaturan berhasil disimpan!', 'success');
+                }
+            }
+            
+            if (logoInput && logoInput.files && logoInput.files[0]) {
+                pending++;
+                resizeImage(logoInput.files[0], 400, 0.9, function(base64) {
+                    data.settings.logo = base64;
+                    checkDone();
+                });
+            }
+            if (heroInput && heroInput.files && heroInput.files[0]) {
+                pending++;
+                resizeImage(heroInput.files[0], 1920, 0.8, function(base64) {
+                    data.settings.heroImage = base64;
+                    checkDone();
+                });
+            }
+            if (pending === 0) {
+                Store.set(data);
+                showToast('Pengaturan berhasil disimpan!', 'success');
+            }
+        }
+
+        // ==================== FILE PREVIEW HELPER ====================
+        function previewFile(input, previewId) {
+            if (input.files && input.files[0]) {
+                const preview = document.getElementById(previewId);
+                const placeholder = document.getElementById(previewId.replace('preview', 'placeholder'));
+                resizeImage(input.files[0], 400, 0.8, function(dataUrl) {
+                    preview.src = dataUrl;
+                    preview.classList.remove('hidden');
+                    if (placeholder) placeholder.classList.add('hidden');
+                });
+            }
+        }
+
+        // ==================== CRUD MODALS WITH FILE UPLOAD ====================
+        function openModalBerita(id = null) {
+            const news = Store.getNews();
+            const item = id ? news.find(n => n.id === id) : null;
+            openModal(`
+                <div class="p-6">
+                    <h3 class="font-bold text-xl mb-6">${id ? 'Edit' : 'Tambah'} Berita</h3>
+                    <form id="form-berita" onsubmit="handleSaveBerita(event, ${id})" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Judul</label>
+                            <input type="text" name="title" value="${item ? item.title : ''}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+                                <select name="category" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                    <option value="Kegiatan" ${item && item.category === 'Kegiatan' ? 'selected' : ''}>Kegiatan</option>
+                                    <option value="Prestasi" ${item && item.category === 'Prestasi' ? 'selected' : ''}>Prestasi</option>
+                                    <option value="Pengumuman" ${item && item.category === 'Pengumuman' ? 'selected' : ''}>Pengumuman</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
+                                <input type="date" name="date" value="${item ? item.date : new Date().toISOString().split('T')[0]}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gambar Utama</label>
+                            <div class="file-drop rounded-xl p-4 text-center cursor-pointer relative" onclick="document.getElementById('berita-file').click()">
+                                <input type="file" id="berita-file" accept="image/*" class="hidden" onchange="previewModalImage(this, 'berita-img-preview')">
+                                <img id="berita-img-preview" src="${item ? item.image : ''}" class="mx-auto h-32 object-contain rounded-lg ${item ? '' : 'hidden'}">
+                                <div id="berita-img-placeholder" class="${item ? 'hidden' : ''}"><i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i><p class="text-sm text-gray-500">Klik untuk upload gambar dari komputer</p></div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">*Kosongkan jika tidak ingin mengubah gambar</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Ringkasan</label>
+                            <textarea name="excerpt" rows="2" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">${item ? item.excerpt : ''}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Konten Lengkap</label>
+                            <textarea name="content" rows="4" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">${item ? item.content || '' : ''}</textarea>
+                        </div>
+                        <div class="flex justify-end gap-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-6 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors">Batal</button>
+                            <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-blue-900 transition-colors">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function previewModalImage(input, previewId) {
+            if (input.files && input.files[0]) {
+                const preview = document.getElementById(previewId);
+                const placeholder = document.getElementById(previewId.replace('preview', 'placeholder'));
+                resizeImage(input.files[0], 800, 0.8, function(dataUrl) {
+                    preview.src = dataUrl;
+                    preview.classList.remove('hidden');
+                    if (placeholder) placeholder.classList.add('hidden');
+                });
+            }
+        }
+
+        function handleSaveBerita(e, id) {
+            e.preventDefault();
+            const form = e.target;
+            const fileInput = document.getElementById('berita-file');
+            const data = Store.get();
+            
+            function saveNews(imageBase64) {
+                const payload = {
+                    title: form.title.value,
+                    category: form.category.value,
+                    date: form.date.value,
+                    excerpt: form.excerpt.value,
+                    content: form.content.value,
+                    author: 'Admin'
+                };
+                if (imageBase64) payload.image = imageBase64;
+                
+                if (id) {
+                    const idx = data.news.findIndex(n => n.id === id);
+                    payload.image = imageBase64 || data.news[idx].image;
+                    data.news[idx] = { ...data.news[idx], ...payload };
+                } else {
+                    payload.image = imageBase64 || 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600';
+                    data.news.unshift({ id: Date.now(), ...payload });
+                }
+                Store.set(data);
+                closeModal();
+                showToast('Berita berhasil disimpan!', 'success');
+                Router.initAdminPage();
+            }
+
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                resizeImage(fileInput.files[0], 1200, 0.8, saveNews);
+            } else {
+                saveNews(null);
+            }
+        }
+
+        function editBerita(id) { openModalBerita(id); }
+        function deleteBerita(id) {
+            if (!confirm('Yakin ingin menghapus berita ini?')) return;
+            const data = Store.get();
+            data.news = data.news.filter(n => n.id !== id);
+            Store.set(data);
+            showToast('Berita dihapus!', 'success');
+            Router.initAdminPage();
+        }
+
+        function openModalPrestasi(id = null) {
+            const achievements = Store.getAchievements();
+            const item = id ? achievements.find(a => a.id === id) : null;
+            openModal(`
+                <div class="p-6">
+                    <h3 class="font-bold text-xl mb-6">${id ? 'Edit' : 'Tambah'} Prestasi</h3>
+                    <form onsubmit="handleSavePrestasi(event, ${id})" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Judul Prestasi</label>
+                            <input type="text" name="title" value="${item ? item.title : ''}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+                                <input type="text" name="category" value="${item ? item.category : ''}" placeholder="Akademik, Olahraga, Seni..." class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Tahun</label>
+                                <input type="text" name="year" value="${item ? item.year : new Date().getFullYear()}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                            <textarea name="desc" rows="3" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">${item ? item.desc : ''}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Ikon FontAwesome (contoh: fa-trophy)</label>
+                            <input type="text" name="icon" value="${item ? item.icon : 'fa-trophy'}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div class="flex justify-end gap-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-6 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors">Batal</button>
+                            <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-blue-900 transition-colors">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleSavePrestasi(e, id) {
+            e.preventDefault();
+            const form = e.target;
+            const data = Store.get();
+            if (id) {
+                const idx = data.achievements.findIndex(a => a.id === id);
+                data.achievements[idx] = { ...data.achievements[idx], ...Object.fromEntries(new FormData(form)), id };
+            } else {
+                data.achievements.unshift({ id: Date.now(), ...Object.fromEntries(new FormData(form)) });
+            }
+            Store.set(data);
+            closeModal();
+            showToast('Prestasi berhasil disimpan!', 'success');
+            Router.initAdminPage();
+        }
+
+        function editPrestasi(id) { openModalPrestasi(id); }
+        function deletePrestasi(id) {
+            if (!confirm('Yakin ingin menghapus?')) return;
+            const data = Store.get();
+            data.achievements = data.achievements.filter(a => a.id !== id);
+            Store.set(data);
+            showToast('Prestasi dihapus!', 'success');
+            Router.initAdminPage();
+        }
+
+        function openModalProgram(id = null) {
+            const programs = Store.getPrograms();
+            const item = id ? programs.find(p => p.id === id) : null;
+            openModal(`
+                <div class="p-6">
+                    <h3 class="font-bold text-xl mb-6">${id ? 'Edit' : 'Tambah'} Program</h3>
+                    <form id="form-program" onsubmit="handleSaveProgram(event, ${id})" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Program</label>
+                            <input type="text" name="title" value="${item ? item.title : ''}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                            <textarea name="desc" rows="2" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">${item ? item.desc : ''}</textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Ikon (fa-...)</label>
+                                <input type="text" name="icon" value="${item ? item.icon : 'fa-star'}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Warna (tailwind)</label>
+                                <select name="color" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                                    <option value="blue" ${item && item.color === 'blue' ? 'selected' : ''}>Biru</option>
+                                    <option value="amber" ${item && item.color === 'amber' ? 'selected' : ''}>Kuning</option>
+                                    <option value="teal" ${item && item.color === 'teal' ? 'selected' : ''}>Teal</option>
+                                    <option value="purple" ${item && item.color === 'purple' ? 'selected' : ''}>Ungu</option>
+                                    <option value="pink" ${item && item.color === 'pink' ? 'selected' : ''}>Pink</option>
+                                    <option value="green" ${item && item.color === 'green' ? 'selected' : ''}>Hijau</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gambar Program</label>
+                            <div class="file-drop rounded-xl p-4 text-center cursor-pointer relative" onclick="document.getElementById('program-file').click()">
+                                <input type="file" id="program-file" accept="image/*" class="hidden" onchange="previewModalImage(this, 'program-img-preview')">
+                                <img id="program-img-preview" src="${item ? item.image : ''}" class="mx-auto h-32 object-contain rounded-lg ${item ? '' : 'hidden'}">
+                                <div id="program-img-placeholder" class="${item ? 'hidden' : ''}"><i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i><p class="text-sm text-gray-500">Klik untuk upload gambar dari komputer</p></div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">*Kosongkan jika tidak ingin mengubah gambar</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" name="featured" id="featured" ${item && item.featured ? 'checked' : ''} class="w-4 h-4 text-primary rounded">
+                            <label for="featured" class="text-sm font-medium text-gray-700">Tandai sebagai Unggulan</label>
+                        </div>
+                        <div class="flex justify-end gap-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-6 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors">Batal</button>
+                            <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-blue-900 transition-colors">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleSaveProgram(e, id) {
+            e.preventDefault();
+            const form = e.target;
+            const fileInput = document.getElementById('program-file');
+            const data = Store.get();
+            const fd = new FormData(form);
+            
+            function saveProgram(imageBase64) {
+                const payload = {
+                    title: fd.get('title'),
+                    desc: fd.get('desc'),
+                    icon: fd.get('icon'),
+                    color: fd.get('color'),
+                    featured: fd.get('featured') === 'on'
+                };
+                if (imageBase64) payload.image = imageBase64;
+                
+                if (id) {
+                    const idx = data.programs.findIndex(p => p.id === id);
+                    payload.image = imageBase64 || data.programs[idx].image;
+                    data.programs[idx] = { ...data.programs[idx], ...payload };
+                } else {
+                    payload.image = imageBase64 || 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600';
+                    data.programs.push({ id: Date.now(), ...payload });
+                }
+                Store.set(data);
+                closeModal();
+                showToast('Program berhasil disimpan!', 'success');
+                Router.initAdminPage();
+            }
+
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                resizeImage(fileInput.files[0], 1200, 0.8, saveProgram);
+            } else {
+                saveProgram(null);
+            }
+        }
+
+        function editProgram(id) { openModalProgram(id); }
+        function deleteProgram(id) {
+            if (!confirm('Yakin ingin menghapus program ini?')) return;
+            const data = Store.get();
+            data.programs = data.programs.filter(p => p.id !== id);
+            Store.set(data);
+            showToast('Program dihapus!', 'success');
+            Router.initAdminPage();
+        }
+
+        function openModalFasilitas(id = null) {
+            const facilities = Store.getFacilities();
+            const item = id ? facilities.find(f => f.id === id) : null;
+            openModal(`
+                <div class="p-6">
+                    <h3 class="font-bold text-xl mb-6">${id ? 'Edit' : 'Tambah'} Fasilitas</h3>
+                    <form onsubmit="handleSaveFasilitas(event, ${id})" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama Fasilitas</label>
+                            <input type="text" name="name" value="${item ? item.name : ''}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                            <input type="text" name="desc" value="${item ? item.desc : ''}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Ikon FontAwesome (contoh: fa-wifi)</label>
+                            <input type="text" name="icon" value="${item ? item.icon : 'fa-building'}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div class="flex justify-end gap-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-6 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors">Batal</button>
+                            <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-blue-900 transition-colors">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleSaveFasilitas(e, id) {
+            e.preventDefault();
+            const form = e.target;
+            const data = Store.get();
+            if (id) {
+                const idx = data.facilities.findIndex(f => f.id === id);
+                data.facilities[idx] = { ...data.facilities[idx], ...Object.fromEntries(new FormData(form)), id };
+            } else {
+                data.facilities.push({ id: Date.now(), ...Object.fromEntries(new FormData(form)) });
+            }
+            Store.set(data);
+            closeModal();
+            showToast('Fasilitas berhasil disimpan!', 'success');
+            Router.initAdminPage();
+        }
+
+        function editFasilitas(id) { openModalFasilitas(id); }
+        function deleteFasilitas(id) {
+            if (!confirm('Yakin ingin menghapus?')) return;
+            const data = Store.get();
+            data.facilities = data.facilities.filter(f => f.id !== id);
+            Store.set(data);
+            showToast('Fasilitas dihapus!', 'success');
+            Router.initAdminPage();
+        }
+
+        function openModalTestimoni(id = null) {
+            const testimonials = Store.getTestimonials();
+            const item = id ? testimonials.find(t => t.id === id) : null;
+            openModal(`
+                <div class="p-6">
+                    <h3 class="font-bold text-xl mb-6">${id ? 'Edit' : 'Tambah'} Testimoni</h3>
+                    <form id="form-testimoni" onsubmit="handleSaveTestimoni(event, ${id})" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nama</label>
+                            <input type="text" name="name" value="${item ? item.name : ''}" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Jabatan/Status</label>
+                            <input type="text" name="role" value="${item ? item.role : ''}" placeholder="Alumni 2023 - Mahasiswa ITB" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Testimoni</label>
+                            <textarea name="text" rows="3" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">${item ? item.text : ''}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Foto Profil</label>
+                            <div class="file-drop rounded-xl p-4 text-center cursor-pointer relative" onclick="document.getElementById('testimoni-file').click()">
+                                <input type="file" id="testimoni-file" accept="image/*" class="hidden" onchange="previewModalImage(this, 'testimoni-img-preview')">
+                                <img id="testimoni-img-preview" src="${item ? item.image : ''}" class="mx-auto h-24 w-24 object-cover rounded-full ${item ? '' : 'hidden'}">
+                                <div id="testimoni-img-placeholder" class="${item ? 'hidden' : ''}"><i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i><p class="text-sm text-gray-500">Klik untuk upload foto dari komputer</p></div>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">*Kosongkan jika tidak ingin mengubah foto</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Rating (1-5)</label>
+                            <input type="number" name="rating" min="1" max="5" value="${item ? item.rating : 5}" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div class="flex justify-end gap-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-6 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors">Batal</button>
+                            <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-blue-900 transition-colors">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleSaveTestimoni(e, id) {
+            e.preventDefault();
+            const form = e.target;
+            const fileInput = document.getElementById('testimoni-file');
+            const data = Store.get();
+            const fd = new FormData(form);
+            
+            function saveTestimoni(imageBase64) {
+                const payload = {
+                    name: fd.get('name'),
+                    role: fd.get('role'),
+                    text: fd.get('text'),
+                    rating: parseInt(fd.get('rating'))
+                };
+                if (imageBase64) payload.image = imageBase64;
+                
+                if (id) {
+                    const idx = data.testimonials.findIndex(t => t.id === id);
+                    payload.image = imageBase64 || data.testimonials[idx].image;
+                    data.testimonials[idx] = { ...data.testimonials[idx], ...payload };
+                } else {
+                    payload.image = imageBase64 || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100';
+                    data.testimonials.push({ id: Date.now(), ...payload });
+                }
+                Store.set(data);
+                closeModal();
+                showToast('Testimoni berhasil disimpan!', 'success');
+                Router.initAdminPage();
+            }
+
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                resizeImage(fileInput.files[0], 400, 0.9, saveTestimoni);
+            } else {
+                saveTestimoni(null);
+            }
+        }
+
+        function editTestimoni(id) { openModalTestimoni(id); }
+        function deleteTestimoni(id) {
+            if (!confirm('Yakin ingin menghapus?')) return;
+            const data = Store.get();
+            data.testimonials = data.testimonials.filter(t => t.id !== id);
+            Store.set(data);
+            showToast('Testimoni dihapus!', 'success');
+            Router.initAdminPage();
+        }
+
+        function openModalGaleri() {
+            openModal(`
+                <div class="p-6">
+                    <h3 class="font-bold text-xl mb-6">Tambah Foto Galeri</h3>
+                    <form id="form-galeri" onsubmit="handleSaveGaleri(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Judul Foto</label>
+                            <input type="text" name="title" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:border-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Pilih File Gambar</label>
+                            <div class="file-drop rounded-xl p-6 text-center cursor-pointer relative" onclick="document.getElementById('galeri-file').click()">
+                                <input type="file" id="galeri-file" accept="image/*" required class="hidden" onchange="previewModalImage(this, 'galeri-img-preview')">
+                                <img id="galeri-img-preview" class="mx-auto h-40 object-contain rounded-lg hidden">
+                                <div id="galeri-img-placeholder"><i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i><p class="text-sm text-gray-500">Klik atau drag file ke sini</p><p class="text-xs text-gray-400 mt-1">JPG, PNG (Maks. 5MB)</p></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-6 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 transition-colors">Batal</button>
+                            <button type="submit" class="px-6 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-blue-900 transition-colors">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function handleSaveGaleri(e) {
+            e.preventDefault();
+            const form = e.target;
+            const fileInput = document.getElementById('galeri-file');
+            
+            if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+                showToast('Silakan pilih file gambar!', 'error');
+                return;
+            }
+            
+            resizeImage(fileInput.files[0], 1600, 0.8, function(base64) {
+                const data = Store.get();
+                data.gallery.push({ id: Date.now(), title: form.title.value, image: base64 });
+                Store.set(data);
+                closeModal();
+                showToast('Foto berhasil ditambahkan!', 'success');
+                Router.initAdminPage();
+            });
+        }
+
+        function deleteGaleri(id) {
+            if (!confirm('Yakin ingin menghapus foto ini?')) return;
+            const data = Store.get();
+            data.gallery = data.gallery.filter(g => g.id !== id);
+            Store.set(data);
+            showToast('Foto dihapus!', 'success');
+            Router.initAdminPage();
+        }
+
+        // ==================== UTILITIES ====================
+        function filterTable(tableId, query) {
+            const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(query.toLowerCase()) ? '' : 'none';
+            });
+        }
+
+        function slideTestimonial(direction) {
+            const slider = document.getElementById('testimonial-slider');
+            if (!slider) return;
+            let currentSlide = parseInt(slider.dataset.current || '0');
+            const total = slider.children.length;
+            let perView = 1;
+            if (window.innerWidth >= 1024) perView = 3;
+            else if (window.innerWidth >= 768) perView = 2;
+            const maxSlide = total - perView;
+            currentSlide += direction;
+            if (currentSlide < 0) currentSlide = maxSlide;
+            if (currentSlide > maxSlide) currentSlide = 0;
+            slider.dataset.current = currentSlide;
+            slider.style.transform = `translateX(-${currentSlide * (100 / perView)}%)`;
+        }
+
+        function openLightbox(src) {
+            openModal(`
+                <div class="relative max-w-5xl w-full">
+                    <button onclick="closeModal()" class="absolute -top-12 right-0 text-white text-3xl hover:text-secondary transition-colors"><i class="fas fa-times"></i></button>
+                    <img src="${src}" class="w-full max-h-[80vh] object-contain rounded-2xl">
+                </div>
+            `);
+        }
+
+        function playVideo() {
+            const settings = Store.getSettings();
+            const modal = document.getElementById('video-modal');
+            const iframe = document.getElementById('video-iframe');
+            const fallback = document.getElementById('video-fallback');
+            if (modal) {
+                modal.classList.remove('hidden');
+                if (settings.videoUrl && iframe) {
+                    iframe.src = settings.videoUrl;
+                    iframe.classList.remove('hidden');
+                    fallback.classList.add('hidden');
+                }
+            }
+        }
+
+        // ==================== INIT ====================
+        Store.init();
+        Router.init();
+
+        setInterval(() => {
+            if (document.getElementById('testimonial-slider')) slideTestimonial(1);
+        }, 5000);
+
+        const counterObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const counters = entry.target.querySelectorAll('.counter-value');
+                    counters.forEach(counter => {
+                        const target = parseInt(counter.dataset.target);
+                        const duration = 2000;
+                        const increment = target / (duration / 16);
+                        let current = 0;
+                        const update = () => {
+                            current += increment;
+                            if (current < target) { counter.textContent = Math.floor(current); requestAnimationFrame(update); }
+                            else { counter.textContent = target; }
+                        };
+                        update();
+                    });
+                    counterObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        setTimeout(() => {
+            const statsSection = document.querySelector('.counter-value')?.closest('section');
+            if (statsSection) counterObserver.observe(statsSection);
+        }, 500);
+    </script>
+</body>
+</html>
